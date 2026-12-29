@@ -1,24 +1,41 @@
 # Twin Reel Studio: a Claude Code skill
 
-**Vertical reels (9:16, 30–100 s) for TikTok, Instagram and Shorts, presented by your own digital twin in your own
-voice, inside a full motion-design look.**
+**Vertical reels (9:16, 15–100 s) for TikTok, Instagram and Shorts, presented by your digital twin, inside a full
+motion-design look, with word-by-word captions and sound design. Hebrew first-class, any language works.**
 
 ![cover](assets/cover.jpg)
-*Examples: Guy Aga's twin in the three looks. Your reels star your own twin, in your colours.*
-
-> מקלידים "תעשה לי רילס על…" ומקבלים סרטון 9:16 מוכן לטיקטוק ולאינסטגרם: התאום הדיגיטלי שלכם מ-HeyGen מדבר בקול
-> המשובט שלכם, בתוך עיצוב תנועה מלא. גרפיקות יוצאות מתנועות הידיים שלו, כתוביות נדלקות מילה אחרי מילה, ויש עיצוב סאונד
-> מלא. שלושה סגנונות: שידור חדשות חי (Signal), חוברת קומיקס (Panels) או מסך טלפון (Feed), בצבעי המותג שלכם ובעברית מלאה.
+*A 16-second test reel in the Feed look, presented by an invented AI presenter. Your reels star your own twin, in your colours.*
 
 | Look | The reel is… | Best for |
 |---|---|---|
 | **Signal** | A live news broadcast: studio monitor, banner, ticker, HUD charts, glitch cuts, typed captions | News, warnings, tech and security stories |
 | **Panels** | A comic book: a cover, the camera moving panel to panel, inked art, drawn sound effects, speech bubbles | Opinions, "N signs of", lists, myths, humour |
-| **Feed** | A phone screen: a video call, notifications, a live counter, a group chat, a chart that shoots up | Trends, money, numbers, social stories |
+| **Feed** | A phone screen: a video call, notifications, a live counter, a group chat, a chart that shoots up | Trends, money, numbers, tips, social stories |
 
-Script → your cloned voice → your HeyGen twin on a transparent background → hand tracking (graphics fly out of your real
-hand moves) → images in the look's style → a HyperFrames composition with word-by-word captions → a mix balanced
-against the voice → a ready-to-post MP4 plus a light copy for WhatsApp.
+Script → narration in your cloned voice → your twin lip-synced on a transparent background → hand tracking
+(graphics fly out of the twin's real hand moves) → images in the look's style → a HyperFrames composition with
+word-by-word captions → a mix balanced against the voice → a ready-to-post MP4.
+
+## What you need
+
+| | Needed | Notes |
+|---|---|---|
+| A HeyGen account + `HEYGEN_API_KEY` + money in the **API wallet** | Required | HeyGen → Settings → API. The API wallet is separate from the HeyGen plan: Add funds, $10–15 to start. |
+| Your presenter | Required | Either your own HeyGen avatar (Avatars → Create avatar; a twin from a short video looks best), **or just a picture** of you: HeyGen Avatar 6 makes it talk, no avatar setup. |
+| `GEMINI_API_KEY` | Required | aistudio.google.com/apikey. Billing on. Images use Nano Banana 3. |
+| `ELEVENLABS_API_KEY` + a voice | Recommended | ElevenLabs → Developers → API Keys. Your own clone needs Starter or higher; stock voices work on any plan. Much better Hebrew than HeyGen's voice. (`ELEVEN_API_KEY` from older setups still works.) |
+| Python 3.10–3.12, git, ffmpeg, Node 22+ | Installed for you | Claude installs them (winget on Windows, Homebrew on Mac). `setup.py` downloads the models (about 1.7 GB, once). |
+| An image-to-video tool | Optional | Dreamina / Kling / fal / Higgsfield for short animated clips. Without one, the reel skips clips. |
+
+Keys go in `~/.twin-studio/.env` (`creator.py keys` opens it in a text editor, so a key never passes through the chat)
+or in environment variables. On Mac/Linux the official HeyGen CLI can hold the HeyGen key instead:
+`curl -fsSL https://static.heygen.ai/cli/install.sh | bash`, then `heygen auth login` (paste the API key).
+`creator.py check` tests every key for free and shows your HeyGen API wallet.
+
+**What it costs** (HeyGen list prices, late 2026, per second of presenter): your digital twin $0.12, a photo avatar
+$0.04, a picture with Avatar 6 $0.10 (Turbo $0.05). So a 30 s reel is about $1.50–4 of HeyGen, plus about $0.05 per
+image (5–10 images) and a few cents of ElevenLabs. The skill writes a plan with the price and waits for your OK.
+Rendering runs on your computer: a 30 s reel takes about 5–10 minutes.
 
 ## Install
 
@@ -28,32 +45,19 @@ Paste into Claude Code:
 Install the Twin Reel Studio skill: clone https://github.com/guyaga/10d10s-bonus-twin-reel-studio into ~/.claude/skills/twin-reel-studio (git pull there if it already exists). Install any free tool that is missing on this computer (git, Python 3.12, ffmpeg, Node 22) yourself. Then run python -I -X utf8 ~/.claude/skills/twin-reel-studio/scripts/setup.py and follow the skill's "Install and first run" section step by step: talk to me in Hebrew, in plain words, and wait for me after each step. Never ask me to paste an API key into this chat: run creator.py keys so I can paste them into the key file. Don't spend anything (HeyGen, Gemini, ElevenLabs) without asking me first. When setup says READY, run the free selftest and show me the snapshots.
 ```
 
-Then just ask: *"Make me a 40-second Signal reel about the new Chrome security flaw"*.
+Already installed? `git pull` in `~/.claude/skills/twin-reel-studio`. Your profile and keys stay where they are.
 
-## What you need
+## First requests to try
 
-| | Needed | Notes |
-|---|---|---|
-| A HeyGen account and **your own avatar** | Required | Avatars → Create avatar. A twin from a short video looks best (it asks for a consent recording); a photo avatar also works. A landscape look is best. |
-| `HEYGEN_API_KEY` + money in the **API wallet** | Required | HeyGen → Settings → API. The API wallet is separate from the HeyGen plan: Add funds, $10–15 to start. |
-| `GEMINI_API_KEY` | Required | Day 1 of the course (aistudio.google.com/apikey). Billing must be on for images. |
-| `ELEVEN_API_KEY` + a voice clone | Recommended | Day 5 of the course. Instant voice clone needs Starter or higher. Much better Hebrew than HeyGen's voice. |
-| Python 3.10–3.12, git, ffmpeg, Node 22+ | Installed for you | Claude installs them (winget on Windows, Homebrew on Mac). `setup.py` also downloads the models (about 1.7 GB, once). |
-| An image-to-video tool | Optional | Dreamina / Kling / fal / Higgsfield for short animated clips. Without one, the reel skips clips. |
-
-Keys go in `~/.twin-studio/.env` (`creator.py keys` opens it in a text editor) or in environment variables.
-`creator.py check` tests every key for free and shows your HeyGen balance.
-
-## What it costs
-
-About **$5–15 per reel**, mostly HeyGen (about $0.12 per second of twin: about $4 for 30 s, $11 for 90 s), plus about
-$0.10 per image on Gemini (10–20 images). The skill writes a plan with the price and waits for your OK before it spends.
-Rendering runs on your computer: a 90-second reel takes about 6–10 minutes.
+- *"Make me a 20-second Feed reel with a quick AI tip: give the chatbot context before you ask."*
+- *"A 40-second Signal reel about this week's Chrome security update."*
+- *"A Panels reel: 3 signs your website is losing customers."*
+- *"I have no HeyGen avatar yet. Use this photo of me as the presenter."*
 
 ## Privacy
 
-Use only your own face and your own voice. Never clone someone else, and don't use the logos or names of real news
-outlets in a Signal reel.
+Use only your own face and voice, or an invented presenter. Never clone someone else, and don't use the logos or names
+of real news outlets in a Signal reel.
 
 ## The scripts
 
@@ -61,8 +65,9 @@ outlets in a Signal reel.
 |---|---|
 | `scripts/setup.py` | one-time install and check: packages, ffmpeg, Node, the models, the profile, the keys; ends with READY or what to fix |
 | `scripts/selftest.py` | a free test: a real project with a stand-in figure, built, linted and snapshotted in headless Chrome |
-| `scripts/creator.py` | the profile and keys: `keys`, `check`, `looks`, `voices`, `set`, `show` |
+| `scripts/creator.py` | the profile and keys: `keys`, `check`, `looks`, `voices [--stock]`, `set`, `show` |
 | `scripts/new_reel.py` | starts a reel project in a look |
-| `scripts/twin.py` | the HeyGen render of your twin |
+| `scripts/twin.py` | the HeyGen render: your avatar look, or a picture with Avatar 6 (`--image`, or profile `heygen.image`) |
+| `scripts/cutout.py` | cuts a talking clip out of its background into a transparent WebM (used for Avatar 6 clips) |
 
 The profile (`~/.twin-studio/profile.json`) is shared with the `twin-studio` skill: set up once, use both.

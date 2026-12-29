@@ -1,6 +1,6 @@
 ---
 name: twin-reel-studio
-description: Make vertical "digital twin" reels (9:16, 30–100 s) for TikTok, Instagram Reels and YouTube Shorts starring the user's own HeyGen avatar in their own cloned voice, staged inside a full motion-design "look": Signal (a live news broadcast), Panels (a comic book) or Feed (the reel is a phone screen). Graphics spawn from the twin's real hand moves, captions light up word by word, and every look has its own sound design. It works in any language (Hebrew first-class) with the user's brand colours. First run sets up a creator profile (avatar, voice, colours, look, CTA). Use when the user wants a reel, short, TikTok or Instagram video with their digital twin or AI avatar, a "talking avatar video with graphics", a news explainer, tip, "N signs of" list, testimonial or personal-story reel, or asks to set up or change their twin reel profile. Not for 16:9 long explainers or a plain talking-head clip with no graphics.
+description: Make vertical "digital twin" reels (9:16, 30–100 s) for TikTok, Instagram Reels and YouTube Shorts starring the user's own HeyGen avatar (or any picture of them, or an invented presenter, made to talk with HeyGen Avatar 6) in their own cloned voice or a stock voice, staged inside a full motion-design "look": Signal (a live news broadcast), Panels (a comic book) or Feed (the reel is a phone screen). Graphics spawn from the twin's real hand moves, captions light up word by word, and every look has its own sound design. It works in any language (Hebrew first-class) with the user's brand colours. First run sets up a creator profile (avatar, voice, colours, look, CTA). Use when the user wants a reel, short, TikTok or Instagram video with their digital twin or AI avatar, a "talking avatar video with graphics", a news explainer, tip, "N signs of" list, testimonial or personal-story reel, or asks to set up or change their twin reel profile. Not for 16:9 long explainers or a plain talking-head clip with no graphics.
 ---
 
 # Twin Reel Studio
@@ -65,15 +65,25 @@ keys, and ends with READY or NOT READY. Safe to run again. Fix every `[!!]` line
 | Key | Needed | Where |
 |---|---|---|
 | `HEYGEN_API_KEY` | Required | HeyGen → Settings → API. The API wallet is separate from the HeyGen plan: Add funds ($10–15 to start). |
-| `GEMINI_API_KEY` | Required | aistudio.google.com/apikey (Day 1 of the course). Billing must be on for images. |
-| `ELEVEN_API_KEY` | Recommended | ElevenLabs → Developers → API Keys (Day 5). Cloning a voice needs Starter or higher. |
+| `GEMINI_API_KEY` | Required | aistudio.google.com/apikey. Billing must be on for images (Nano Banana 3, about $0.05 an image). |
+| `ELEVENLABS_API_KEY` | Recommended | ElevenLabs → Developers → API Keys. Cloning a voice needs Starter or higher. The older name `ELEVEN_API_KEY` still works. |
+
+CLIs: on Mac and Linux the official HeyGen CLI can hold the HeyGen key instead of the file
+(`curl -fsSL https://static.heygen.ai/cli/install.sh | bash`, then `heygen auth login` and paste the API key; the
+scripts read `~/.heygen/credentials`). Its `--oauth` login bills the plan, not the API wallet, and the scripts can't use
+it. On Windows (no HeyGen CLI yet) use the key file. ElevenLabs and Gemini are called with their keys directly.
 
 **Step 5: the twin and the voice.**
 - `creator.py looks` lists the user's own avatars. Offer them in one AskUserQuestion (names, not IDs) and save the choice.
   - Empty list: they create the twin in HeyGen first (Avatars → Create avatar). A twin from a video needs a short
     consent recording: they read a code to the camera, in good light, face to the camera. A photo avatar needs none.
   - Prefer a landscape look: the composition frames the twin from a 16:9 render.
-- `creator.py voices` lists their cloned voices, ElevenLabs first (provider `elevenlabs`, model `eleven_v4`: far more
+  - **No HeyGen avatar, or a quick test?** Use a picture instead: a landscape (16:9) waist-up photo of the user, or an
+    invented presenter made with an image skill. `creator.py set heygen.image=<path>`. HeyGen Avatar 6 makes it talk
+    (no avatar setup, no consent video) and `cutout.py` cuts it out on this computer. Never use a picture of someone
+    else without their permission. `heygen.a6_model=heygen-avatar-6-turbo` halves the price.
+- `creator.py voices` lists their cloned voices (`--stock` adds ElevenLabs' ready-made voices, for a test or an
+  invented presenter), ElevenLabs first (provider `elevenlabs`, model `eleven_v4`: far more
   natural, especially in Hebrew). HeyGen's own voice (provider `heygen`) is the fallback.
 
 **Step 6: the rest** in one AskUserQuestion round:
@@ -90,7 +100,7 @@ Save it all with one `creator.py set` call (it rejects a bad colour or option an
 ```bash
 python -I -X utf8 S/scripts/creator.py set name="Dana" language=he direction=rtl heygen.look_id=<id> \
   voice.provider=elevenlabs voice.voice_id=<id> brand.accent=#FF5A1F look=panels \
-  header="AI FIELD NOTES" cta="..." projects_root=D:/reels clips.tool=none
+  header="AI FIELD NOTES" cta="..." projects_root=~/Videos/reels clips.tool=none
 ```
 - Use `direction=ltr` for any language that isn't written right to left.
 - The user's own rules ("never say X", "always both genders") go in `rules` as a JSON list. Read them before every script.
@@ -161,8 +171,14 @@ This does three things:
 python -I S/scripts/twin.py --audio audio/narration.mp3 --webm --out twin     # run it in the background: ~10 min for 90 s
 ```
 
-- **Cost:** HeyGen API credits, about $0.12 per second at the time of writing. Say the estimate before running.
-- Keep the `avatar_v` engine; `avatar_iv` tends to over-grin.
+- **Cost** (HeyGen API wallet, late-2026 list prices per second): digital twin on Avatar V $0.12, photo avatar $0.04,
+  Avatar 6 from a picture $0.10 (Turbo $0.05). Making a new photo avatar in HeyGen costs $1.32 once. Say the estimate
+  before running, and check the wallet (`creator.py check`).
+- Keep the `avatar_v` engine for a HeyGen look; `avatar_iv` tends to over-grin.
+- **From a picture** (profile `heygen.image`): the same command makes an Avatar 6 clip (about 1-2 minutes) and then cuts
+  it out with rembg (about 1 s per frame on the CPU, so 7-8 minutes for 18 s). If it stops after submitting, run it
+  again with `--resume <video_id>`: never resubmit, it's already paid. Then measure the face centre on one frame
+  (in 1920×1080 px) and set `const TWIN_FACE = [x, y];` in `src/index.src.html` and the `#twin` CSS transform.
 - Copy the result to `presenter.webm` in the project root.
 - **Hands:**
   ```bash

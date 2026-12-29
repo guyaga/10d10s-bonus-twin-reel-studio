@@ -39,7 +39,7 @@ Use it for **trend, money, market and internet-culture explainers**: prices, lau
 
 ## Phone chrome (always visible, so it's in the thumbnail)
 - `#sbar` status bar, canvas y 0–84 (clock "9:41", bars, battery, `currentColor`, which turns ink while a paper story is up).
-- `#abar` app bar, canvas y 78–158: `{{HEADER}}` on the right, a bell with `#badge` on the left. Bump the badge on every event (`badge(sel, t, n)`). The name `#abarNm` starts hidden (inline `opacity:0`) and appears only after the first notification has cleared, because banners sit over the app bar and the name would peek out above them. Hide it again under any banner that stays (the outro).
+- `#abar` app bar, canvas y 78–158: `{{HEADER}}` on the right, a bell with `#badge` on the left. Bump the badge on every event (`badge(sel, t, n)`). The name `#abarNm` and the bell `#bell` start hidden (inline `opacity:0`) and appear only after the first notification has cleared, because banners sit over the app bar and the name and the badge would peek out above them. Hide it again under any banner that stays (the outro).
 - `#homebar` home indicator at canvas y 1882.
 - In story mode, fade out `#abar`, `#rtag` and `#homebar`, and show `#sbars` (progress), `#shead` and `#reply`. `storyOn(t, fill)` and `storyOff(t)` do all of this.
 

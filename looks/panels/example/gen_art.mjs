@@ -3,7 +3,7 @@
 //        node gen_art.mjs gag1,tomb   only these
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
-import { envKey, needKey } from "./keys.mjs";
+import { envKey, needKey, nb3 } from "./keys.mjs";
 
 const DIR = "{{PROJECT}}";
 const KEY = needKey("GEMINI_API_KEY", "aistudio.google.com/apikey");
@@ -40,16 +40,9 @@ fs.mkdirSync(OUT, { recursive: true });
 await Promise.all(Object.entries(items).filter(([k]) => !only || only.includes(k)).map(async ([name, [subj, ratio]]) => {
   for (let a = 0; a < 4; a++) {
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-2.1:generateContent?key=${KEY}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: `${STYLE}\n\nSubject: ${subj}` }] }],
-          generationConfig: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: ratio, imageSize: "2K" }, thinkingConfig: { thinkingLevel: "MEDIUM" } },
-        }),
-      });
-      const j = await r.json();
-      const part = j.candidates?.[0]?.content?.parts?.find((p) => p.inlineData);
+      const r = await nb3(KEY, `${STYLE}\n\nSubject: ${subj}`, ratio);
+      const j = r.body;
+      const part = r.image ? { inlineData: { data: r.image } } : null;
       if (part) { fs.writeFileSync(`${OUT}/${name}.png`, Buffer.from(part.inlineData.data, "base64")); console.log(name, "ok"); return; }
       console.log(name, "retry", r.status, JSON.stringify(j).slice(0, 160));
     } catch (e) { console.log(name, "error", e.message); }

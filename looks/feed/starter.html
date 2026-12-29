@@ -150,9 +150,9 @@
           <div class="tm">עכשיו</div>
         </div>
 
-        <!-- phone chrome on top (the app name stays hidden until the first notification has cleared the app bar) -->
+        <!-- phone chrome on top (the app name and the bell stay hidden until the first notification has cleared the app bar: the badge would poke out above a banner) -->
         <div id="sbar"><span id="sclock">9:41</span><span class="ic"><span class="bars"><i style="height:9px"></i><i style="height:14px"></i><i style="height:19px"></i><i style="height:25px"></i></span><span class="batt"><i></i><b></b></span></span></div>
-        <div id="abar"><span class="nm" id="abarNm" style="opacity:0">{{HEADER}}</span><span class="bell"><i></i><u></u><b id="badge">1</b></span></div>
+        <div id="abar"><span class="nm" id="abarNm" style="opacity:0">{{HEADER}}</span><span class="bell" id="bell" style="opacity:0"><i></i><u></u><b id="badge">1</b></span></div>
         <div id="homebar"></div>
 
         <!-- fingers: one element per use (.dk on paper) -->
@@ -216,7 +216,7 @@
 
       // NOTIFICATION: drop in, flick away; bump the bell on every event
       notify("#nb1", 0.34, 1.55); badge("#badge", 0.4, 2);
-      tl.set("#abarNm", { opacity: 1 }, 1.95);   // the app name appears only once the banners have left the app bar
+      tl.set(["#abarNm", "#bell"], { opacity: 1 }, 1.95);   // the app name appears only once the banners have left the app bar
 
       // COUNTER: dock to the right PiP, the card grows out of his hand, the number runs, the gain chip lands
       dock(1.6, PIP, PV, 0.55);
@@ -267,7 +267,7 @@
       // ===== OUTRO (tied to DUR): the follow banner drops in and stays
       const OUT = Math.max(10.9, DUR - 2.6);
       notify("#nbEnd", OUT); badge("#badge", OUT + 0.06, 7);
-      out("#abarNm", OUT, 0.1);   // the banner sits over the app bar: hide the name so it does not peek out above it
+      out(["#abarNm", "#bell"], OUT, 0.1);   // the banner sits over the app bar: hide the name so it does not peek out above it
 
       // ---------- captions
       const KEY = new Set([]);   // punch words (accent chips), spelled exactly as in the built captions, e.g. ["14", "AI"]

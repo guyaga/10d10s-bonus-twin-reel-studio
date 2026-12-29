@@ -32,7 +32,7 @@ for (let i = 0; i < beats.length; i++) {
     } else {
       r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${V.voice_id}?output_format=mp3_44100_192`, {
         method: "POST",
-        headers: { "xi-api-key": envKey("ELEVEN_API_KEY"), "Content-Type": "application/json" },
+        headers: { "xi-api-key": envKey("ELEVENLABS_API_KEY"), "Content-Type": "application/json" },
         body: JSON.stringify({ text: beats[i], model_id: V.model || "eleven_v4", language_code: LANG, voice_settings: { stability: 0.45, similarity_boost: 0.85 } }),
       });
     }

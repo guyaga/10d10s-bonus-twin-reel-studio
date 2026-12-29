@@ -31,9 +31,12 @@ py = [sys.executable, "-I", "-X", "utf8"]
 npx = which("npx")
 
 
-def step(label, cmd, cwd=None):
+def step(label, cmd, cwd=None, soft=False):
     print(f"-- {label}", flush=True)
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode and soft:   # HyperFrames exits 1 on font warnings even when the snapshots were saved
+        print("   (HyperFrames reported warnings; checking the snapshots themselves)", flush=True)
+        return r.stdout
     if r.returncode:
         fail(f"{label} failed:\n{(r.stderr or r.stdout)[-800:]}")
     return r.stdout
@@ -63,8 +66,8 @@ words = [[w, round(0.3 + i * 0.6, 2), round(0.8 + i * 0.6, 2)] for i, w in enume
 step("build", py + ["src/build.py"], cwd=dst)
 step("HyperFrames lint (first run downloads HyperFrames)", [npx, "-y", "hyperframes@0.6.82", "lint"], cwd=dst / "comp")
 step("snapshots in headless Chrome (first run downloads Chrome)",
-     [npx, "-y", "hyperframes@0.6.82", "snapshot", "--at", "1.5,4.5", "--describe", "false", "--timeout", "30000"], cwd=dst / "comp")
-shots = sorted((dst / "comp").rglob("*.png"), key=lambda p: p.stat().st_mtime)[-2:]
+     [npx, "-y", "hyperframes@0.6.82", "snapshot", "--at", "1.5,4.5", "--describe", "false", "--timeout", "30000"], cwd=dst / "comp", soft=True)
+shots = sorted((dst / "comp" / "snapshots").glob("*.png"), key=lambda p: p.stat().st_mtime)[-2:]
 if not shots:
     fail("HyperFrames ran but made no snapshot", "run setup.py, then try again; if it repeats, restart the computer (a stuck Chrome)")
 for s in shots:

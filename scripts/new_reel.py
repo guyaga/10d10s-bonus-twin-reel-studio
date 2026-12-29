@@ -1,7 +1,7 @@
 """Start a new reel: copy the template, lay the chosen look over it, point every script at the folder, freeze the profile into reel.json.
 
 usage: python -I new_reel.py <name> [--look signal|panels|feed]   -> <projects_root>/<name>
-       python -I new_reel.py D:/reels/<name> [--look ...]          -> that exact folder
+       python -I new_reel.py ~/Videos/reels/<name> [--look ...]          -> that exact folder
 The look defaults to the profile's "look".
 """
 import argparse, json, pathlib, shutil, sys

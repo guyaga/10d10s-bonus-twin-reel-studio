@@ -45,7 +45,7 @@ for i, (k, t) in enumerate(cues):
     fc.append(f"[{3 + i}:a]volume={gain[k]:.4f},adelay={ms}|{ms}[s{i}]")
 # the bed loops under the whole film and fades out on the last line
 fc.append(f"[2:a]atrim=0:{DUR},volume={M:.4f},afade=t=out:st={DUR - 1.2}:d=1.2[mus]")
-fc.append("[nar][mus]" + "".join(f"[s{i}]" for i in range(len(cues))) + f"amix=inputs={len(cues) + 2}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[mix]")
+fc.append("[nar][mus]" + "".join(f"[s{i}]" for i in range(len(cues))) + f"amix=inputs={len(cues) + 2}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95,loudnorm=I=-19:TP=-1.5:LRA=11,aresample=44100[mix]")   # about -19 LUFS whatever the voice level
 fc.append("[0:v]setpts=PTS/1.09[v]")
 fc.append("[mix]atempo=1.09[a]")
 cmd = ["ffmpeg", "-y", "-loglevel", "error", *ins, "-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]",
