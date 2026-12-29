@@ -87,7 +87,7 @@ def keys():
 def check():
     """Call each service once (read-only, free) to prove the key works. Prints no key. Reports every key, even after a bad one."""
     bad = 0
-    for test in (check_heygen, check_eleven, check_gemini):
+    for test in (check_heygen, check_eleven, check_gemini, check_pron):
         try:
             bad += test()
         except SystemExit as e:
@@ -121,6 +121,24 @@ def check_eleven():
               "       fix: Starter or higher (elevenlabs.io > Subscription), or use HeyGen's voice: creator.py set voice.provider=heygen")
         return 1
     print(f"  [OK] ElevenLabs key works. Plan: {s.get('tier', '?')}")
+    return 0
+
+
+def check_pron():
+    """The pronunciation check before every avatar render: which ear it will use (no call, free)."""
+    if not REEL:
+        return 0
+    import shutil
+    cli = shutil.which("elevenlabs")
+    if cli or key("ELEVENLABS_API_KEY"):
+        print("  [OK] pronunciation check: ElevenLabs Scribe v3 " + ("through the elevenlabs CLI" if cli else
+              "through the API (optional, the official CLI: npm i -g @elevenlabs/cli, then elevenlabs auth login)")
+              + (", plus a Gemini second ear for risky words" if key("GEMINI_API_KEY") else ""))
+    elif key("GEMINI_API_KEY"):
+        print("  [--] pronunciation check: Gemini Helium only. Scribe v3 is more accurate for Hebrew: add ELEVENLABS_API_KEY")
+    else:
+        print("  [!!] pronunciation check: no ElevenLabs or Gemini key, so the avatar render can't be unlocked\n       fix: run creator.py keys")
+        return 1
     return 0
 
 

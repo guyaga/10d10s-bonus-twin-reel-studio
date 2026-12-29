@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-const home = process.env.TWIN_HOME || path.join(os.homedir(), ".twin-studio");
+export const home = process.env.TWIN_HOME || path.join(os.homedir(), ".twin-studio");
 const file = {};
 try {
   for (const line of fs.readFileSync(path.join(home, ".env"), "utf8").replace(/^﻿/, "").split(/\r?\n/)) {

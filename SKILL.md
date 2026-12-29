@@ -1,11 +1,11 @@
 ---
 name: twin-reel-studio
-description: Make vertical "digital twin" reels (9:16, 30–100 s) for TikTok, Instagram Reels and YouTube Shorts starring the user's own HeyGen avatar (or any picture of them, or an invented presenter, made to talk with HeyGen Avatar 6) in their own cloned voice or a stock voice, staged inside a full motion-design "look": Signal (a live news broadcast), Panels (a comic book) or Feed (the reel is a phone screen). Graphics spawn from the twin's real hand moves, captions light up word by word, and every look has its own sound design. It works in any language (Hebrew first-class) with the user's brand colours. First run sets up a creator profile (avatar, voice, colours, look, CTA). Use when the user wants a reel, short, TikTok or Instagram video with their digital twin or AI avatar, a "talking avatar video with graphics", a news explainer, tip, "N signs of" list, testimonial or personal-story reel, or asks to set up or change their twin reel profile. Not for 16:9 long explainers or a plain talking-head clip with no graphics.
+description: Make vertical "digital twin" reels (9:16, 30–100 s) for TikTok, Instagram Reels and YouTube Shorts starring the user's own HeyGen avatar (or any picture of them, or an invented presenter, made to talk with HeyGen Avatar 6) in their own cloned voice or a stock voice, staged inside a full motion-design "look": Signal (a live news broadcast), Panels (a comic book) or Feed (the reel is a phone screen). Graphics spawn from the twin's real hand moves, captions light up word by word, and every look has its own sound design. It works in any language (Hebrew first-class) with the user's brand colours, and checks the narration's pronunciation (speech-to-text plus a second ear, word by word against the script) before the paid avatar render. First run sets up a creator profile (avatar, voice, colours, look, CTA). Use when the user wants a reel, short, TikTok or Instagram video with their digital twin or AI avatar, a "talking avatar video with graphics", a news explainer, tip, "N signs of" list, testimonial or personal-story reel, asks to set up or change their twin reel profile, or to check or fix how a word is pronounced in a reel's narration. Not for 16:9 long explainers or a plain talking-head clip with no graphics.
 ---
 
 # Twin Reel Studio
 
-A reel is: a script in beats → narration in the creator's cloned voice → their HeyGen twin lip-synced to it on a transparent background → hand tracking → images and short clips in the look's style → a HyperFrames composition in the chosen look (the twin is staged inside it, graphics spawn from the hands, captions light up word by word) → a mix balanced against the voice → a file ready to post.
+A reel is: a script in beats → narration in the creator's cloned voice → a pronunciation check → their HeyGen twin lip-synced to it on a transparent background → hand tracking → images and short clips in the look's style → a HyperFrames composition in the chosen look (the twin is staged inside it, graphics spawn from the hands, captions light up word by word) → a mix balanced against the voice → a file ready to post.
 
 ## The looks
 
@@ -128,6 +128,7 @@ call, and it applies to the next new reel.
 3. **Plan first, then spend.**
    - Write `PLAN.md` in the project: the full script, a visual idea per beat, and the paid steps with an estimate (HeyGen seconds, clips).
    - Wait for the user's OK.
+   - Write risky words the way they read (English names, numbers, acronyms, homographs); the pronunciation check (3b) catches the rest before anything is paid.
    - Give the length honestly. Spoken Hebrew runs about 0.45 s per word, English about 0.38 s, before the 1.09× speed-up at the end.
 4. **Their voice.**
    - Write in the creator's natural spoken register: everyday words, short sentences, no clichés.
@@ -155,21 +156,49 @@ This does three things:
 
 ## 3. Voice
 
-- Write the beats in `gen_beats.mjs`: one string per idea, 2–4 sentences each. Then run `node gen_beats.mjs`.
-- It voices each beat, speeds it up by `voice.tempo` (1.1), cuts pauses longer than 0.25 s down to 0.18 s, and stitches the beats with a 0.25 s lead, 0.3 s gaps and a 1.2 s tail.
-- It prints `starts` (beat start times) and `total` into `audio/timing.json`. To re-voice only some beats: `node gen_beats.mjs 2,5`.
-- **Pronunciation:**
-  - Spell risky foreign words the way they should sound, in the narration language's letters (Hebrew: `צ'אט ג'י פי טי` for ChatGPT, `אֶן אֶף טִי` for NFT).
-  - Keep short brand words that the voice already says well (AI, Claude) in Latin.
-- Then `python -I -X utf8 words.py`: word timings with faster-whisper into `audio/words.json`. It prints the transcript; read it against the script.
-  - Spelling differences are fixed in `src/build.py` `FIX` / `MERGE`.
-  - A real wrong word may be a TTS slip: tell the user which word to check by ear.
+- Write the beats in `gen_beats.mjs`: one string per idea, 2–4 sentences each, written the way it should read. Then run `node gen_beats.mjs`.
+- It voices each **sentence** as its own take (the neighbouring sentences go along as context, so the flow holds), applies the pronunciation rules first, speeds it up by `voice.tempo` (1.1), cuts pauses longer than 0.25 s down to 0.18 s, and stitches the beats with a 0.25 s lead, 0.3 s gaps and a 1.2 s tail.
+- It writes `audio/beats.json` (each sentence as written and as spoken) and `audio/timing.json` (`starts`, `total`).
+- Run again after an edit: only new or changed sentences are re-voiced. `node gen_beats.mjs 2,5` also retakes beats 2 and 5, `2.1` one sentence, `all` everything.
+
+## 3b. Pronunciation check: required before the twin
+
+**The rule: never start the avatar render until the narration passed the check, or the user explicitly accepted it.**
+The render is the slow, paid step; a wrong word there means paying for it again. `twin.py` enforces this: it refuses
+any `--audio` file without `audio/pron_check.json` saying `pass` or `accepted` for that exact file (SHA-256). Use
+`--skip-check` only when the user says so in so many words.
+
+```bash
+python -I -X utf8 S/scripts/pron_check.py          # in the project folder, after gen_beats.mjs
+```
+
+1. **Say the cost first:** the script prints it (Scribe v3 about $0.001 for 20 s, the Gemini second ear about $0.014; a fix round re-voices only the touched sentences, about $0.01).
+2. It transcribes the narration with word times (ElevenLabs Scribe v3: the `elevenlabs` CLI when installed, else the API key; Gemini Helium when there is no ElevenLabs key) and compares it with the script word by word after normalising Hebrew (nikud, punctuation, final letters, numbers in digits or words, English names in Latin or Hebrew letters, with or without vav/yod).
+3. It also flags **risky words even when the transcript matches** (a transcriber "corrects" a wrong reading): homographs, English terms, numbers, acronyms. When `GEMINI_API_KEY` is set, one Gemini call hears each risky word in its sentence and marks it `ok by ear` or wrong, with how it sounded.
+4. **Show the user the table** (time, sentence, script word, what was heard, why, suggested fix), then pick the fixes:
+   - nikud on that word (`ספר=סֵפֶר`), a phonetic respelling (`Qwen=צ'וֶן`), English ⇄ Hebrew letters (`ChatGPT=צ'אט ג'י פי טי`), a number in words in the noun's gender (`3=שלוש`, `9:30=תשע וחצי`), an acronym as said (`מנכ"ל=מַנְכָּל`). Eleven v4 also reads IPA between slashes (`Qwen=/tʃwɛn/`).
+   ```bash
+   python -I -X utf8 S/scripts/pron_check.py fix "Qwen=צ'וֶן" "9:30=תשע וחצי"      # --user: keep these for every reel
+   python -I -X utf8 S/scripts/pron_check.py fix --redo 2.1                         # a one-off slip: retake as is
+   ```
+   `fix` saves the rules to `pronunciation.json` (this reel; `--user` also to `~/.twin-studio/pronunciation.json`), re-voices only the sentences they touch, stitches them in and checks again.
+5. **Two fix rounds at most.** Then stop and ask the user: another round (`fix ... --again`) or accept as is (`accept`).
+6. Risky words still marked `listen` (no Gemini key): fix them, or have the user listen at those times and run `confirm`.
+7. Only after `PASS` (or `accept`) go on to step 4.
+
+Details (normalisation, the word lists, ElevenLabs pronunciation dictionaries and v4): `references/pronunciation.md`.
+
+**Captions:** `python -I -X utf8 words.py` gives word timings with faster-whisper into `audio/words.json` for the captions.
+Spelling differences are fixed in `src/build.py` `FIX` / `MERGE`.
 
 ## 4. The twin (HeyGen)
 
 ```bash
-python -I S/scripts/twin.py --audio audio/narration.mp3 --webm --out twin     # run it in the background: ~10 min for 90 s
+python -I S/scripts/twin.py --audio audio/narration.mp3 --webm --out twin --dry-run   # the gate + the price, nothing spent
+python -I S/scripts/twin.py --audio audio/narration.mp3 --webm --out twin             # run it in the background: ~10 min for 90 s
 ```
+
+- It refuses to start without a passed pronunciation check for this exact audio (step 3b).
 
 - **Cost** (HeyGen API wallet, late-2026 list prices per second): digital twin on Avatar V $0.12, photo avatar $0.04,
   Avatar 6 from a picture $0.10 (Turbo $0.05). Making a new photo avatar in HeyGen costs $1.32 once. Say the estimate

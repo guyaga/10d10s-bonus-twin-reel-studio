@@ -1,4 +1,4 @@
-"""Free self-test: no HeyGen, no Gemini, no ElevenLabs, nothing spent.
+"""Free self-test: no HeyGen, no Gemini, no ElevenLabs, nothing spent. Also tests the pronunciation-check matcher offline.
 
   python -I -X utf8 selftest.py [--look signal|panels|feed] [--out folder]
 
@@ -42,6 +42,7 @@ def step(label, cmd, cwd=None, soft=False):
     return r.stdout
 
 
+step("pronunciation check matcher (offline)", py + [str(HERE / "pron_check.py"), "selftest"])
 step("new reel project", py + [str(HERE / "new_reel.py"), str(dst), "--look", look])
 
 # a stand-in presenter: 6 s, transparent, landscape like a HeyGen render

@@ -4,13 +4,15 @@ usage: python -I twin.py --audio audio/narration.mp3 --webm --out twin       tra
        python -I twin.py --script "..." --aspect 9:16 --out ~/Videos/clips          plain talking clip
        python -I twin.py --image me.png --audio audio/narration.mp3 --webm --out twin   a picture made to talk (Avatar 6)
        add --dry-run to print the request and spend nothing
+The pronunciation gate: with --audio, the render runs only when pron_check.py passed (or the user accepted) this exact
+audio file (its SHA-256 in audio/pron_check.json next to it). --skip-check overrides it, only when the user says so.
 Look and voice come from the profile (heygen.look_id / heygen.voice_id); --look / --voice override.
 With no look but a picture (--image or profile heygen.image), HeyGen Avatar 6 makes the picture talk: no avatar
 has to be set up in HeyGen. --webm then cuts the presenter out on this computer (cutout.py).
 Billing: HeyGen API wallet, per second of video. Late 2026 list prices: photo avatar (Avatar IV) $0.04/s,
 Avatar 6 Turbo $0.05/s, Avatar 6 $0.10/s, digital twin on Avatar V $0.12/s.
 """
-import argparse, json, mimetypes, os, sys, time, urllib.error, urllib.request, uuid
+import argparse, hashlib, json, mimetypes, os, sys, time, urllib.error, urllib.request, uuid
 from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import api_fail, fail, key, load
@@ -38,6 +40,41 @@ def upload(path):
     return call("POST", "/v3/assets", raw=body, ctype=f"multipart/form-data; boundary={b}")["data"]["asset_id"]
 
 
+def seconds(path):
+    import subprocess
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path], capture_output=True, text=True)
+    try:
+        return float(r.stdout.strip())
+    except ValueError:
+        return 0.0
+
+
+def gate(audio, skip):
+    """Refuse to spend on the avatar until the narration passed the pronunciation check (or the user accepted it)."""
+    if skip:
+        print("[--] pronunciation check skipped (--skip-check): a wrong word now means paying for the render again", flush=True)
+        return
+    if not audio or audio.startswith("http"):
+        return
+    rep_f = os.path.join(os.path.dirname(os.path.abspath(audio)), "pron_check.json")
+    try:
+        rep = json.load(open(rep_f, encoding="utf-8"))
+    except (OSError, ValueError):
+        rep = None
+    h = hashlib.sha256(open(audio, "rb").read()).hexdigest()
+    pc = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pron_check.py")
+    if not rep:
+        fail("This narration has no pronunciation check yet, so the avatar render won't start",
+             f"run: python -I -X utf8 {pc}   (in the project folder; a few cents), or add --skip-check if the user says to skip it")
+    if h != rep.get("audio_sha256") and h not in rep.get("also_sha256", []):
+        fail("The narration changed after its pronunciation check, so the avatar render won't start",
+             f"run the check again: python -I -X utf8 {pc}")
+    if rep.get("status") not in ("pass", "accepted"):
+        fail(f"The pronunciation check says '{rep.get('status')}' for this narration, so the avatar render won't start",
+             "fix the flagged words (pron_check.py fix ...), or have the user listen and run pron_check.py confirm / accept")
+    print(f"[OK] pronunciation check: {rep['status']} for this exact audio ({rep.get('engine', '')}, {rep.get('checked_at', '')})", flush=True)
+
+
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 src = p.add_mutually_exclusive_group(required=True)
 src.add_argument("--script", help="text for the twin to say (HeyGen TTS)")
@@ -57,6 +94,7 @@ p.add_argument("--image", help="a picture of the presenter instead of a HeyGen l
 p.add_argument("--model", choices=["heygen-avatar-6", "heygen-avatar-6-turbo"], help="Avatar 6 model (default: profile heygen.a6_model or heygen-avatar-6)")
 p.add_argument("--motion", default="Talks straight to the camera, relaxed and warm, with small natural hand gestures at chest height and a nod now and then. Hands never cover the face.", help="how they move (--image only)")
 p.add_argument("--resume", help="video id of an Avatar 6 clip that was already submitted (never resubmit: it is paid)")
+p.add_argument("--skip-check", action="store_true", help="render without a passed pronunciation check (only when the user says so)")
 p.add_argument("--dry-run", action="store_true")
 p.add_argument("--no-wait", action="store_true")
 a = p.parse_args()
@@ -68,8 +106,15 @@ if image or a.resume:
     if not a.audio and not a.resume:
         fail("A talking picture (Avatar 6) needs the narration", "run gen_beats.mjs first, then pass --audio audio/narration.mp3")
     model = a.model or prof["heygen"].get("a6_model") or "heygen-avatar-6"
+    if not a.resume:
+        gate(a.audio, a.skip_check)
     if a.dry_run:
-        print(json.dumps({"model": model, "image": image, "audio": a.audio, "motion_prompt": a.motion, "then": "cutout.py" if a.webm else None}, ensure_ascii=False, indent=2)); sys.exit()
+        secs = seconds(a.audio)
+        rate = 0.05 if model.endswith("turbo") else 0.10
+        print(json.dumps({"model": model, "image": image, "audio": a.audio, "motion_prompt": a.motion, "then": "cutout.py" if a.webm else None,
+                          "seconds": round(secs, 1), "estimate_usd": round(secs * rate, 2)}, ensure_ascii=False, indent=2))
+        print(f"dry run: nothing sent. The real render would cost about ${secs * rate:.2f} ({secs:.1f} s x ${rate:.2f}/s, HeyGen API wallet).")
+        sys.exit()
     KEY = key("HEYGEN_API_KEY") or fail("HEYGEN_API_KEY is not set", "run creator.py keys")
     vid = a.resume
     if not vid:
@@ -107,6 +152,8 @@ look = a.look or prof["heygen"]["look_id"] or fail("No avatar chosen", "run crea
 body = {"type": "avatar", "avatar_id": look, "aspect_ratio": a.aspect, "resolution": a.res,
         "engine": {"type": a.engine or prof["heygen"].get("engine") or "avatar_v"},
         "title": f"Twin reel {datetime.now():%Y-%m-%d %H:%M}"}
+if a.audio:
+    gate(a.audio, a.skip_check)
 KEY = key("HEYGEN_API_KEY")
 if not KEY and not a.dry_run:
     fail("HEYGEN_API_KEY is not set", "run creator.py keys")

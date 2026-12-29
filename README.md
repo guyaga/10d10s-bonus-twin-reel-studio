@@ -12,7 +12,8 @@ motion-design look, with word-by-word captions and sound design. Hebrew first-cl
 | **Panels** | A comic book: a cover, the camera moving panel to panel, inked art, drawn sound effects, speech bubbles | Opinions, "N signs of", lists, myths, humour |
 | **Feed** | A phone screen: a video call, notifications, a live counter, a group chat, a chart that shoots up | Trends, money, numbers, tips, social stories |
 
-Script → narration in your cloned voice → your twin lip-synced on a transparent background → hand tracking
+Script → narration in your cloned voice → **a pronunciation check** (every word heard and compared with the script, before
+anything is paid) → your twin lip-synced on a transparent background → hand tracking
 (graphics fly out of the twin's real hand moves) → images in the look's style → a HyperFrames composition with
 word-by-word captions → a mix balanced against the voice → a ready-to-post MP4.
 
@@ -23,7 +24,7 @@ word-by-word captions → a mix balanced against the voice → a ready-to-post M
 | A HeyGen account + `HEYGEN_API_KEY` + money in the **API wallet** | Required | HeyGen → Settings → API. The API wallet is separate from the HeyGen plan: Add funds, $10–15 to start. |
 | Your presenter | Required | Either your own HeyGen avatar (Avatars → Create avatar; a twin from a short video looks best), **or just a picture** of you: HeyGen Avatar 6 makes it talk, no avatar setup. |
 | `GEMINI_API_KEY` | Required | aistudio.google.com/apikey. Billing on. Images use Nano Banana 3. |
-| `ELEVENLABS_API_KEY` + a voice | Recommended | ElevenLabs → Developers → API Keys. Your own clone needs Starter or higher; stock voices work on any plan. Much better Hebrew than HeyGen's voice. (`ELEVEN_API_KEY` from older setups still works.) |
+| `ELEVENLABS_API_KEY` + a voice | Recommended | ElevenLabs → Developers → API Keys. Your own clone needs Starter or higher; stock voices work on any plan. Much better Hebrew than HeyGen's voice. (`ELEVEN_API_KEY` from older setups still works.) Also the ear of the pronunciation check (Scribe v3). Optional official CLI: `npm i -g @elevenlabs/cli`, then `elevenlabs auth login`. |
 | Python 3.10–3.12, git, ffmpeg, Node 22+ | Installed for you | Claude installs them (winget on Windows, Homebrew on Mac). `setup.py` downloads the models (about 1.7 GB, once). |
 | An image-to-video tool | Optional | Dreamina / Kling / fal / Higgsfield for short animated clips. Without one, the reel skips clips. |
 
@@ -34,7 +35,8 @@ or in environment variables. On Mac/Linux the official HeyGen CLI can hold the H
 
 **What it costs** (HeyGen list prices, late 2026, per second of presenter): your digital twin $0.12, a photo avatar
 $0.04, a picture with Avatar 6 $0.10 (Turbo $0.05). So a 30 s reel is about $1.50–4 of HeyGen, plus about $0.05 per
-image (5–10 images) and a few cents of ElevenLabs. The skill writes a plan with the price and waits for your OK.
+image (5–10 images) and a few cents of ElevenLabs. The pronunciation check costs about 1.5 cents per check (Scribe v3
+plus one Gemini call that listens to the risky words), and a fix re-voices only the sentences it touches. The skill writes a plan with the price and waits for your OK.
 Rendering runs on your computer: a 30 s reel takes about 5–10 minutes.
 
 ## Install
@@ -53,6 +55,18 @@ Already installed? `git pull` in `~/.claude/skills/twin-reel-studio`. Your profi
 - *"A 40-second Signal reel about this week's Chrome security update."*
 - *"A Panels reel: 3 signs your website is losing customers."*
 - *"I have no HeyGen avatar yet. Use this photo of me as the presenter."*
+- *"Check how the narration pronounces Qwen and the numbers before you make the video."*
+
+## The pronunciation check
+
+The avatar render is the slow, paid step, so the narration is checked first. A speech-to-text model (ElevenLabs Scribe
+v3, or Gemini when you have no ElevenLabs key) writes down every word with its time, and the skill compares it with the
+script, ignoring nikud, punctuation, final letters, numbers in digits or words, and English names in Latin or Hebrew
+letters. Words a transcript can't prove (homographs like ספר or בוקר, English names, numbers, acronyms) are also heard
+by a second ear in their sentence. You get a short table: the word, what was heard, the time and a suggested fix
+(nikud, a phonetic spelling, a number in words). Fixes are saved for this reel (and, if you like, for every reel), only
+the affected sentences are re-voiced, and it checks again: two rounds at most, then it asks you. The render script
+refuses to start until the check passed or you accepted the audio.
 
 ## Privacy
 
@@ -67,7 +81,8 @@ of real news outlets in a Signal reel.
 | `scripts/selftest.py` | a free test: a real project with a stand-in figure, built, linted and snapshotted in headless Chrome |
 | `scripts/creator.py` | the profile and keys: `keys`, `check`, `looks`, `voices [--stock]`, `set`, `show` |
 | `scripts/new_reel.py` | starts a reel project in a look |
-| `scripts/twin.py` | the HeyGen render: your avatar look, or a picture with Avatar 6 (`--image`, or profile `heygen.image`) |
+| `scripts/pron_check.py` | the pronunciation check before the render: `check`, `fix`, `confirm`, `accept`, `status`, `selftest` (free) |
+| `scripts/twin.py` | the HeyGen render: your avatar look, or a picture with Avatar 6 (`--image`, or profile `heygen.image`); only after a passed pronunciation check |
 | `scripts/cutout.py` | cuts a talking clip out of its background into a transparent WebM (used for Avatar 6 clips) |
 
 The profile (`~/.twin-studio/profile.json`) is shared with the `twin-studio` skill: set up once, use both.
