@@ -17,6 +17,17 @@ anything is paid) → your twin lip-synced on a transparent background → hand 
 (graphics fly out of the twin's real hand moves) → images in the look's style → a HyperFrames composition with
 word-by-word captions → a mix balanced against the voice → a ready-to-post MP4.
 
+## At a glance
+
+- **What it makes:** a ready-to-post vertical MP4 reel (9:16, 15-100 s) presented by your HeyGen twin or a talking picture, inside one of three motion-design looks (Signal, Panels, Feed), with word-by-word captions and a sound mix.
+- **Good for:** a weekly tech or news reel; "N signs of" and myth-busting reels; tips and numbers for TikTok, Instagram and Shorts; Hebrew reels that need a pronunciation check before the paid render.
+- **Models and tools:** HeyGen (your avatar, or Avatar 6 from a picture), Nano Banana 3 images, HyperFrames for the composition, MediaPipe hand tracking, ffmpeg. Recommended: ElevenLabs Eleven v4 voice and Scribe v3 for the pronunciation check (Gemini can be the ear without it). Optional: an image-to-video tool (Dreamina, Kling, fal or Higgsfield) for short clips.
+- **What you need:** a HeyGen account with `HEYGEN_API_KEY` and money in the API wallet ($10-15 to start); `GEMINI_API_KEY` with billing on; recommended `ELEVENLABS_API_KEY` (or the CLI: `npm i -g @elevenlabs/cli`, then `elevenlabs auth login`). On Mac/Linux the HeyGen CLI can hold the key: `curl -fsSL https://static.heygen.ai/cli/install.sh | bash`, then `heygen auth login`. Python 3.10-3.12, git, ffmpeg and Node 22+ are installed for you; setup downloads about 1.7 GB of models once. The selftest runs free with no keys.
+- **Cost:** a 30 s reel is about $1.50-4 of HeyGen (twin $0.12/s, photo avatar $0.04/s, Avatar 6 from a picture $0.10/s, Turbo $0.05/s), plus about $0.05 per image (5-10 images), a few cents of ElevenLabs and about 1.5 cents per pronunciation check. The skill shows the plan and price and waits for your OK.
+- **Time:** about 5-10 minutes of rendering on your computer for a 30 s reel, after the HeyGen render.
+- **Works with:** twin-studio (shares the same profile and keys), ai-voice-audio, nano-banano-pro, motion-studio.
+- **Install:** Members: copy the install prompt from the skill's page at guyaga.club. Or by hand: `git clone https://github.com/guyaga/10d10s-bonus-twin-reel-studio ~/.claude/skills/twin-reel-studio`
+
 ## What you need
 
 | | Needed | Notes |
@@ -86,3 +97,7 @@ of real news outlets in a Signal reel.
 | `scripts/cutout.py` | cuts a talking clip out of its background into a transparent WebM (used for Avatar 6 clips) |
 
 The profile (`~/.twin-studio/profile.json`) is shared with the `twin-studio` skill: set up once, use both.
+
+---
+
+Made by Guy Aga for **Sparta by Guyaga**, the Hebrew-first AI club at https://guyaga.club. Members get the step-by-step video for this skill, the courses, hourly AI news and the community.

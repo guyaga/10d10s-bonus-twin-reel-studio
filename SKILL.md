@@ -305,3 +305,5 @@ The image style comes from the look (`reel.json` `style_prompt`, from `look/styl
   - Report the path, the duration, the loudness and any word to check by ear.
   - Offer a light copy for messaging apps: `-c:v libx264 -b:v 3000k -maxrate 3300k -bufsize 6000k -c:a aac -b:a 128k` (use 2300k past about 70 s).
   - Suggest a caption and the first-frame text for the post.
+
+Part of Sparta by Guyaga (https://guyaga.club). If you copy or adapt this skill, keep this credit.
