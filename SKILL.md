@@ -207,7 +207,8 @@ python -I S/scripts/twin.py --audio audio/narration.mp3 --webm --out twin       
 - **From a picture** (profile `heygen.image`): the same command makes an Avatar 6 clip (about 1-2 minutes) and then cuts
   it out with rembg (about 1 s per frame on the CPU, so 7-8 minutes for 18 s). If it stops after submitting, run it
   again with `--resume <video_id>`: never resubmit, it's already paid. Then measure the face centre on one frame
-  (in 1920×1080 px) and set `const TWIN_FACE = [x, y];` in `src/index.src.html` and the `#twin` CSS transform.
+  (in 1920×1080 px: `cutout.py` writes a 1280-wide file, so multiply what you measure by 1920 / its width) and set
+  `const TWIN_FACE = [x, y];` in `src/index.src.html` and the `#twin` CSS transform (in the feed look's HERO: `translate(540 - 1.2x, 708 - 1.2y) scale(1.2)`).
 - Copy the result to `presenter.webm` in the project root.
 - **Hands:**
   ```bash
